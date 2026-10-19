@@ -1,0 +1,9 @@
+﻿model_group,model,accuracy,precision,recall,f1_score
+Single,Linear SVM,0.9464,0.8872,0.9408,0.9132
+Single,Logistic Regression,0.9239,0.8449,0.9143,0.8782
+Single,Decision Tree,0.7575,0.573,0.7536,0.651
+Single,KNN,0.7945,0.7049,0.5423,0.613
+Ensemble,Stacking Ensemble,0.95,0.9107,0.9239,0.9173
+Ensemble,Bagging Ensemble,0.9054,0.8462,0.837,0.8415
+Ensemble,Voting Ensemble,0.896,0.887,0.7488,0.812
+Ensemble,Random Forest,0.7753,0.615,0.6715,0.642

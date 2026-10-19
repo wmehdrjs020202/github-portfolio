@@ -1,0 +1,5 @@
+# Dependencies; versions are not pinned.
+torch
+torchvision
+numpy
+matplotlib

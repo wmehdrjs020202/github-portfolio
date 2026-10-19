@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "targets": ["NVDA", "GOLD", "BTC"],
+  "models": ["SimpleRNN", "LSTM", "GRU", "LinearRegression"],
+  "dates": {
+    "train_end": "2026-07-09",
+    "validation_start": "2026-07-10",
+    "test_start": "2026-09-10",
+    "cutoff": "2026-10-09",
+    "target_date": "2026-10-14"
+  },
+  "seeds": [42, 123, 2026],
+  "lookbacks": [20, 60, 120],
+  "history_years": [1, 3, 5],
+  "training": {
+    "base_lookback": 20,
+    "base_history_years": 1,
+    "hidden_size": 32,
+    "num_layers": 1,
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "epochs": 60,
+    "patience": 8,
+    "gradient_clip": 1.0,
+    "min_train_samples": 100,
+    "minimum_validation_samples": 20,
+    "minimum_validation_coverage": 0.70,
+    "device": "auto",
+    "refine_nn": false
+  },
+  "robustness": {
+    "enabled": true,
+    "n_folds": 4,
+    "validation_days": 42,
+    "minimum_fold_samples": 20,
+    "minimum_fold_coverage": 0.70,
+    "near_tie_relative": 0.01,
+    "lookbacks": [10, 20, 40, 60],
+    "history_years": [1, 3, 5],
+    "alphas": [0.25, 0.50, 0.75, 1.00]
+  },
+  "external_availability_delay_days": 2,
+  "primary_decision_offset_hours": 36,
+  "max_external_age_days": 10,
+  "note": "Conservative availability: external bar D is usable at D+2 00:00 UTC; target bar D is used at D+1 12:00 UTC. Verified available_at timestamps may replace the default. Dates alone are never joined as simultaneous market closes.",
+  "candidates": {
+    "NVDA": ["AMD", "AVGO", "TSM", "INTC", "QCOM"],
+    "GOLD": ["SILVER", "PLATINUM", "COPPER", "DXY", "US10Y"],
+    "BTC": ["ETH", "SOL", "BNB", "XRP", "DOGE"]
+  }
+}

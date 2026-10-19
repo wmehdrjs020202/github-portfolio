@@ -1,0 +1,5 @@
+# Dependencies; versions are not pinned.
+numpy
+pandas
+matplotlib
+scikit-learn

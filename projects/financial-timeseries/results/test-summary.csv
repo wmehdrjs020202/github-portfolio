@@ -1,0 +1,2 @@
+asset,model,split,mae_usd,naive_mae_usd
+NVDA,LinearRegression,test,3.912627897696065,2.85590909090909

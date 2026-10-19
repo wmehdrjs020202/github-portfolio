@@ -1,0 +1,249 @@
+// Microsoft Visual C++ generated resource script.
+//
+#pragma code_page(65001)
+
+#include "resource.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#ifndef APSTUDIO_INVOKED
+#include "targetver.h"
+#endif
+#include "afxres.h"
+#include "verrsrc.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// 한국어(대한민국) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)
+LANGUAGE LANG_KOREAN, SUBLANG_DEFAULT
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE
+BEGIN
+    "resource.h\0"
+END
+
+2 TEXTINCLUDE
+BEGIN
+    "#ifndef APSTUDIO_INVOKED\r\n"
+    "#include ""targetver.h""\r\n"
+    "#endif\r\n"
+    "#include ""afxres.h""\r\n"
+    "#include ""verrsrc.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE
+BEGIN
+    "#define _AFX_NO_SPLITTER_RESOURCES\r\n"
+    "#define _AFX_NO_OLE_RESOURCES\r\n"
+    "#define _AFX_NO_TRACKER_RESOURCES\r\n"
+    "#define _AFX_NO_PROPERTY_RESOURCES\r\n"
+    "\r\n"
+    "#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)\r\n"
+    "LANGUAGE 18, 1\r\n"
+    "#include ""res\\BarCode.rc2""  // Microsoft Visual C++ 이외의 다른 도구에서 편집한 리소스입니다.\r\n"
+    "#include ""l.KOR\\afxres.rc""      // 표준 구성 요소\r\n"
+    "#if !defined(_AFXDLL)\r\n"
+    "#include ""l.KOR\\afxribbon.rc""   // MFC 리본 및 컨트롤 막대 리소스\r\n"
+    "#endif\r\n"
+    "#endif\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Icon
+//
+
+// Icon with lowest ID value placed first to ensure application icon
+// remains consistent on all systems.
+IDR_MAINFRAME           ICON                    "res\\Bar_Code.ico"
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_ABOUTBOX DIALOGEX 0, 0, 170, 62
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Bar_Code 정보"
+FONT 9, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    ICON            IDR_MAINFRAME,IDC_STATIC,14,14,21,20
+    LTEXT           "Bar_Code, 버전 1.0",IDC_STATIC,42,14,114,8,SS_NOPREFIX
+    LTEXT           "Copyright (C) 2026",IDC_STATIC,42,26,114,8
+    DEFPUSHBUTTON   "확인",IDOK,113,41,50,14,WS_GROUP
+END
+
+IDD_BAR_CODE_DIALOG DIALOGEX 0, 0, 1040, 656
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_APPWINDOW
+FONT 9, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "바코드 입력",IDC_STATIC,8,10,38,8
+    EDITTEXT        IDC_EDCODE,56,8,220,14,ES_AUTOHSCROLL
+    PUSHBUTTON      "코드 생성",IDC_BTN_GENERATE,284,7,62,14
+    LTEXT           "바코드 종류",IDC_STATIC,8,29,38,8
+    COMBOBOX        IDC_CBLIST,56,27,118,88,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "코드 출력",IDC_STATIC,8,48,38,8
+    EDITTEXT        IDC_CODE,56,46,290,14,ES_AUTOHSCROLL | ES_READONLY
+    CONTROL         "",IDC_VIEW,"Static",SS_BLACKFRAME | WS_BORDER,8,64,430,250
+    PUSHBUTTON      "웹캠 시작",IDC_BTN_START,454,7,58,14
+    PUSHBUTTON      "캡처/해독",IDC_BTN_CAPTURE,518,7,64,14
+    PUSHBUTTON      "바코드 저장",IDC_BTN_SAVE,357,7,58,14
+    PUSHBUTTON      "중지",IDC_BTN_STOP,597,7,42,14
+    PUSHBUTTON      "종료",IDCANCEL,657,7,42,14
+    GROUPBOX        "1. Gray 입력 영상",IDC_STATIC,446,26,280,150
+    CONTROL         "",IDC_VIEW_CAMERA,"Static",SS_BLACKFRAME | WS_BORDER,454,40,264,128
+    GROUPBOX        "2. 이진화 영상",IDC_STATIC,736,26,296,150
+    CONTROL         "",IDC_VIEW_BINARY,"Static",SS_BLACKFRAME | WS_BORDER,744,40,280,128
+    GROUPBOX        "3. Warping / 변환",IDC_STATIC,446,184,280,150
+    CONTROL         "",IDC_VIEW_WARPED,"Static",SS_BLACKFRAME | WS_BORDER,454,198,264,128
+    GROUPBOX        "4. 에지 추출",IDC_STATIC,736,184,296,150
+    CONTROL         "",IDC_VIEW_HOUGH,"Static",SS_BLACKFRAME | WS_BORDER,744,198,280,128
+    GROUPBOX        "5. 허프 변환",IDC_STATIC,446,342,280,150
+    CONTROL         "",IDC_VIEW_ROTATED,"Static",SS_BLACKFRAME | WS_BORDER,454,356,264,128
+    GROUPBOX        "6. 회전 영상",IDC_STATIC,736,342,296,150
+    CONTROL         "",IDC_VIEW_SCANNED,"Static",SS_BLACKFRAME | WS_BORDER,744,356,280,128
+    GROUPBOX        "7. 스캔 코드",IDC_STATIC,446,500,280,150
+    CONTROL         "",IDC_VIEW_SCANCODE,"Static",SS_BLACKFRAME | WS_BORDER,454,514,264,128
+    GROUPBOX        "8. 해석 결과",IDC_STATIC,736,500,296,150
+    CONTROL         "",IDC_VIEW_RESULT,"Static",SS_BLACKFRAME | WS_BORDER,744,514,280,128
+    GROUPBOX        "인식 결과",IDC_STATIC,8,324,430,72
+    LTEXT           "인식 숫자",IDC_STATIC,18,340,28,8
+    EDITTEXT        IDC_DECODED,58,337,150,14,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "그룹 변환",IDC_STATIC,220,340,28,8
+    EDITTEXT        IDC_GROUPTEXT,268,337,160,14,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "인식 비트",IDC_STATIC,18,362,28,8
+    EDITTEXT        IDC_SCANBITS,58,359,370,14,ES_AUTOHSCROLL | ES_READONLY
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,1
+ PRODUCTVERSION 1,0,0,1
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041204B0"
+        BEGIN
+            VALUE "CompanyName", "TODO: <회사 이름>"
+            VALUE "FileDescription", "Bar_Code"
+            VALUE "FileVersion", "1.0.0.1"
+            VALUE "InternalName", "Bar_Code.exe"
+            VALUE "LegalCopyright", "TODO: (c) <회사 이름>.  All rights reserved."
+            VALUE "OriginalFilename", "Bar_Code.exe"
+            VALUE "ProductName", "TODO: <제품 이름>"
+            VALUE "ProductVersion", "1.0.0.1"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x412, 1200
+    END
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// DESIGNINFO
+//
+
+#ifdef APSTUDIO_INVOKED
+GUIDELINES DESIGNINFO
+BEGIN
+    IDD_ABOUTBOX, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 163
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 55
+    END
+
+    IDD_BAR_CODE_DIALOG, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        TOPMARGIN, 7
+    END
+END
+#endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// AFX_DIALOG_LAYOUT
+//
+
+IDD_BAR_CODE_DIALOG AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// String Table
+//
+
+STRINGTABLE
+BEGIN
+    IDS_ABOUTBOX            "Bar_Code 정보(&A)..."
+END
+
+#endif    // 한국어(대한민국) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+#define _AFX_NO_SPLITTER_RESOURCES
+#define _AFX_NO_OLE_RESOURCES
+#define _AFX_NO_TRACKER_RESOURCES
+#define _AFX_NO_PROPERTY_RESOURCES
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_KOR)
+LANGUAGE 18, 1
+#include "res\BarCode.rc2"  // Microsoft Visual C++ 이외의 다른 도구에서 편집한 리소스입니다.
+#include "l.KOR\afxres.rc"      // 표준 구성 요소
+#if !defined(_AFXDLL)
+#include "l.KOR\afxribbon.rc"   // MFC 리본 및 컨트롤 막대 리소스
+#endif
+#endif
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
