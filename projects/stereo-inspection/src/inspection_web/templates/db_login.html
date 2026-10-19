@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}MySQL 로그인{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Database Login</p>
+        <h2>MySQL 비밀번호 입력</h2>
+    </div>
+    <p class="page-note">입력한 비밀번호는 현재 Flask 실행 중에만 메모리에 보관됩니다.</p>
+</section>
+
+<form method="post" class="edit-form login-form">
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <label>
+        <span>Host</span>
+        <input type="text" value="{{ mysql_host }}:{{ mysql_port }}" disabled>
+    </label>
+
+    <label>
+        <span>User</span>
+        <input type="text" value="{{ mysql_user }}" disabled>
+    </label>
+
+    <label>
+        <span>Database</span>
+        <input type="text" value="{{ mysql_database }}" disabled>
+    </label>
+
+    <label>
+        <span>Password</span>
+        <input type="password" name="mysql_password" autofocus autocomplete="current-password">
+    </label>
+
+    {% if error_message %}
+        <p class="error-text">{{ error_message }}</p>
+    {% endif %}
+
+    <div class="actions">
+        <button type="submit">접속</button>
+    </div>
+</form>
+{% endblock %}

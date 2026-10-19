@@ -8,7 +8,7 @@ The Visual Studio projects use Windows SDK 10.0, toolset v143, and OpenCV 4.12. 
 | --- | --- |
 | [UPC-A barcode](../projects/barcode/src/Bar_Code.sln) | Camera and UPC-A test targets |
 | [Radial distortion](../projects/radial-distortion/src/Radial%20Distortion.sln) | Dot-grid input image; retain the resource folder layout |
-| Stereo inspection | Basler Pylon 10, MySQL client library, OpenGL, stereo camera rig, calibration data, and local Flask/MySQL service |
+| [Stereo inspection](../projects/stereo-inspection/docs/implementation.md) | Basler Pylon 10, MySQL client library, OpenGL, stereo camera rig, calibration data, and local Flask/MySQL service |
 | OpenCM485 | Basler Pylon, MySQL client library, camera, conveyor, sorting mechanism, and reference images |
 | Laser scanner | OpenGL/GLUT, camera, laser, moving stage, and motor controller software; the Python scripts import odrive |
 | Image processing | Face cascade, background images, and digit-training images |

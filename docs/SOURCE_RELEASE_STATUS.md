@@ -2,7 +2,7 @@
 
 | Project | Source code |
 | --- | --- |
-| Stereo inspection | Private |
+| Stereo inspection | [Calibration](../projects/stereo-inspection/calibration/Basler_Stereo.sln) · [Inspection](../projects/stereo-inspection/src/Stereo_Vision.sln) · [Web service](../projects/stereo-inspection/src/inspection_web/app.py) |
 | OpenCM485 inspection | Private |
 | Laser scanner | Private |
 | TurtleBot3 | Original ROS workspace unavailable |

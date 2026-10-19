@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}검사 결과{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Inspection Results</p>
+        <h2>검사 결과</h2>
+    </div>
+    <p class="page-note">기본 화면은 저장된 검사 사진과 최종 판정만 표시합니다.</p>
+</section>
+
+<form method="get" class="filter-box">
+    <input type="text" name="search" placeholder="보드명 검색" value="{{ search }}">
+
+    <select name="status">
+        <option value="">전체 상태</option>
+        <option value="PASS" {% if status == 'PASS' %}selected{% endif %}>PASS</option>
+        <option value="FAIL" {% if status == 'FAIL' %}selected{% endif %}>FAIL</option>
+        <option value="REVIEW" {% if status == 'REVIEW' %}selected{% endif %}>REVIEW</option>
+    </select>
+
+    <select name="sort">
+        <option value="latest" {% if sort == 'latest' %}selected{% endif %}>최신순</option>
+        <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>오래된순</option>
+        <option value="max_height" {% if sort == 'max_height' %}selected{% endif %}>최대 높이순</option>
+    </select>
+
+    <button type="submit">조회</button>
+</form>
+
+<form id="compareForm">
+    <section class="result-grid">
+        {% for row in rows %}
+        <article class="result-card">
+            <label class="compare-check">
+                <input type="checkbox" name="compare_ids" value="{{ row.run_id }}">
+                비교
+            </label>
+
+            <a class="result-image" href="{{ url_for('detail', run_id=row.run_id) }}">
+                {% if row.thumbnail %}
+                    <img src="{{ row.thumbnail.image_url }}" alt="Run {{ row.run_id }} 대표 이미지">
+                {% else %}
+                    <div class="missing-image">저장된 대표 사진 없음</div>
+                {% endif %}
+            </a>
+
+            <div class="result-body">
+                <div class="result-title-row">
+                    <strong>Run {{ row.run_id }}</strong>
+                    {% set sample_label = (row.sample_label or 'NORMAL')|upper %}
+                    <span class="badge {{ 'fail' if sample_label == 'DEFECT' else 'pass' }}">
+                        {{ '결함보드' if sample_label == 'DEFECT' else '정상 보드' }}
+                    </span>
+                </div>
+                <p class="muted">{{ row.display_board_name }}</p>
+                <p class="meta-line">
+                    <span>{{ row.sample_label or '-' }}</span>
+                    <span>{{ row.inspected_at }}</span>
+                </p>
+                <p class="result-summary">
+                    {% if row.defect_count > 0 %}
+                        결함 부품 {{ row.defect_count }}개
+                    {% elif row.roi_count > 0 %}
+                        ROI {{ row.roi_count }}개 정상
+                    {% else %}
+                        ROI 결과 없음
+                    {% endif %}
+                </p>
+                <a class="btn-link" href="{{ url_for('detail', run_id=row.run_id) }}">상세 보기</a>
+            </div>
+        </article>
+        {% else %}
+        <p class="empty-text">저장된 검사 결과가 없습니다.</p>
+        {% endfor %}
+    </section>
+
+    <div class="actions sticky-actions">
+        <button type="button" onclick="goCompare()">선택 2개 비교</button>
+    </div>
+</form>
+{% endblock %}

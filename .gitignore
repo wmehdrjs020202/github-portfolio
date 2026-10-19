@@ -51,8 +51,6 @@ Thumbs.db
 .DS_Store
 
 # Private source
-/projects/stereo-inspection/src/
-/projects/stereo-inspection/calibration/
 /projects/opencm-inspection/src/
 /projects/laser-scanner/src/
 /projects/image-processing/src/
@@ -102,3 +100,16 @@ Thumbs.db
 /projects/yolo-components/docs/environment.md
 /projects/yolo-components/docs/experimental-notes.md
 /projects/data-analysis-exercises/
+
+# Public presentation and report PDFs
+!/projects/*/docs/presentation.pdf
+!/projects/*/docs/report.pdf
+
+# Calibration from the local camera rig
+/projects/stereo-inspection/src/basler_stereo_calibration.yml
+
+# Presentation demo videos
+!/projects/laser-scanner/assets/videos/laser-scan-setup.mp4
+!/projects/laser-scanner/assets/videos/scan-reconstruction.mp4
+!/projects/yolo-components/assets/videos/component-detection.mp4
+!/projects/barcode/assets/videos/barcode-recognition.mp4

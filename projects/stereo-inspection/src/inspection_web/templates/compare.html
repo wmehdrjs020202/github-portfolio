@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}검사 비교{% endblock %}
+
+{% macro mm(value) -%}
+    {{ '%.2f mm'|format(value) if value is not none else '-' }}
+{%- endmacro %}
+
+{% macro run_panel(run, rows, image, title) -%}
+<section class="compare-panel">
+    <div class="compare-head">
+        <div>
+            <p class="eyebrow">{{ title }}</p>
+            <h3>Run {{ run.run_id }}</h3>
+        </div>
+        <span class="badge {{ 'pass' if run.result_status == 'PASS' else 'review' if run.result_status == 'REVIEW' else 'fail' }}">
+            {{ run.result_status }}
+        </span>
+    </div>
+
+    <figure class="image-item compare-image">
+        {% if image and image.image_url %}
+            <img src="{{ image.image_url }}" alt="Run {{ run.run_id }} 대표 이미지">
+        {% else %}
+            <div class="missing-image">대표 사진 없음</div>
+        {% endif %}
+    </figure>
+
+    <p class="muted">{{ run.display_board_name }} · {{ run.sample_label or '-' }} · {{ run.inspected_at }}</p>
+
+    <div class="table-scroll">
+        <table class="data-table compact">
+            <thead>
+                <tr>
+                    <th>부품</th>
+                    <th>결함 유무</th>
+                    <th>기준 높이</th>
+                    <th>검사 높이</th>
+                    <th>차이</th>
+                    <th>근거</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.part_name }}</td>
+                    <td>{{ row.defect_status or '-' }}</td>
+                    <td>{{ mm(row.baseline_height_mm) }}</td>
+                    <td>{{ mm(row.avg_height_mm) }}</td>
+                    <td>{{ mm(row.difference_mm) }}</td>
+                    <td>{{ row.decision_reason or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="empty-cell">비교할 ROI 값이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{%- endmacro %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Compare</p>
+        <h2>검사 비교</h2>
+    </div>
+    <a class="btn-link secondary" href="{{ url_for('results') }}">목록으로</a>
+</section>
+
+{% if left_run and right_run %}
+<section class="compare-grid">
+    {{ run_panel(left_run, left_roi, left_primary, '왼쪽 검사') }}
+    {{ run_panel(right_run, right_roi, right_primary, '오른쪽 검사') }}
+</section>
+{% else %}
+<p class="empty-text">비교할 검사 결과를 찾을 수 없습니다.</p>
+{% endif %}
+{% endblock %}

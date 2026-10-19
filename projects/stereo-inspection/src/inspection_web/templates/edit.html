@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}검사 정보 수정{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">Edit</p>
+        <h2>검사 정보 수정</h2>
+    </div>
+</section>
+
+{% if run %}
+<form method="post" class="edit-form">
+    <label>보드명</label>
+    <input type="text" name="board_name" value="{{ run.display_board_name or run.board_name }}" required>
+
+    <label>알고리즘</label>
+    <input type="text" name="algorithm_name" value="{{ run.algorithm_name }}" required>
+
+    <label>결과</label>
+    <select name="result_status">
+        <option value="PASS" {% if run.result_status == 'PASS' %}selected{% endif %}>PASS</option>
+        <option value="FAIL" {% if run.result_status == 'FAIL' %}selected{% endif %}>FAIL</option>
+        <option value="REVIEW" {% if run.result_status == 'REVIEW' %}selected{% endif %}>REVIEW</option>
+    </select>
+
+    <label>검사 일시</label>
+    <input type="text" name="inspected_at" value="{{ run.inspected_at }}" required>
+
+    <label>짧은 메모</label>
+    <textarea name="note" rows="2" placeholder="필요할 때만 짧게 입력">{{ run.short_note or '' }}</textarea>
+
+    <div class="actions">
+        <button type="submit">저장</button>
+        <a class="btn-link secondary" href="{{ url_for('detail', run_id=run.run_id) }}">취소</a>
+    </div>
+</form>
+{% else %}
+<p class="empty-text">수정할 데이터가 없습니다.</p>
+{% endif %}
+{% endblock %}

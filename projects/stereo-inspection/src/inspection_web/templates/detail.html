@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}검사 상세{% endblock %}
+
+{% macro mm(value) -%}
+    {{ '%.2f mm'|format(value) if value is not none else '-' }}
+{%- endmacro %}
+
+{% macro percent(value) -%}
+    {{ '%.0f%%'|format(value) if value is not none else '-' }}
+{%- endmacro %}
+
+{% macro image_box(image, label) -%}
+    <figure class="image-item">
+        <figcaption>{{ label }}</figcaption>
+        {% if image and image.image_url %}
+            <img src="{{ image.image_url }}" alt="{{ label }}">
+        {% else %}
+            <div class="missing-image">저장된 사진 없음</div>
+        {% endif %}
+    </figure>
+{%- endmacro %}
+
+{% block content %}
+{% if run %}
+<section class="page-head detail-head">
+    <div>
+        <p class="eyebrow">Run {{ run.run_id }}</p>
+        <h2>{{ run.display_board_name }}</h2>
+        <p class="meta-line">
+            <span>{{ run.algorithm_name }}</span>
+            <span>{{ run.sample_label or '-' }}</span>
+            <span>{{ run.inspected_at }}</span>
+        </p>
+    </div>
+    <div class="status-box">
+        <span class="badge {{ 'pass' if run.result_status == 'PASS' else 'review' if run.result_status == 'REVIEW' else 'fail' }}">
+            {{ run.result_status }}
+        </span>
+        <a class="btn-link secondary" href="{{ url_for('edit', run_id=run.run_id) }}">정보 수정</a>
+    </div>
+</section>
+
+<section class="hero-images">
+    {{ image_box(primary_images.final_depth, 'Final Depth Map') }}
+    {{ image_box(primary_images.board, 'Board Image') }}
+    {{ image_box(primary_images.heatmap, 'Depth Process Image') }}
+</section>
+
+<section class="table-panel">
+    <div class="section-title-row">
+        <h3>부품별 최종 결과</h3>
+        {% if run.short_note %}<span class="muted">{{ run.short_note }}</span>{% endif %}
+    </div>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>부품</th>
+                    <th>결함 유무</th>
+                    <th>기준 높이</th>
+                    <th>검사 높이</th>
+                    <th>차이</th>
+                    <th>최대높이</th>
+                    <th>표준편차</th>
+                    <th>판정 근거</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary_rows %}
+                <tr>
+                    <td>{{ row.part_name }}</td>
+                    <td>{{ row.defect_status or '-' }}</td>
+                    <td>{{ mm(row.baseline_height_mm) }}</td>
+                    <td>{{ mm(row.avg_height_mm) }}</td>
+                    <td>{{ mm(row.difference_mm) }}</td>
+                    <td>{{ mm(row.max_height_mm) }}</td>
+                    <td>{{ '%.2f'|format(row.std_height_mm) if row.std_height_mm is not none else '-' }}</td>
+                    <td>{{ row.decision_reason or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="empty-cell">저장된 ROI 결과가 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="component-list">
+    {% for item in component_sections %}
+    {% set summary = item.summary %}
+    {% set images = item.images %}
+    <details class="component-detail" {% if loop.first %}open{% endif %}>
+        <summary>
+            <span>ROI {{ item.index }} · {{ summary.part_name }}</span>
+            <span class="badge {{ 'pass' if summary.defect_status in ['정상', 'OK', 'PASS'] else 'fail' }}">
+                {{ summary.defect_status or '-' }}
+            </span>
+        </summary>
+
+        <div class="component-layout">
+            <div class="image-grid detail-images">
+                {{ image_box(images.board_overview, 'Board ROI Map') }}
+                {{ image_box(images.crop, 'ROI Crop') }}
+                {{ image_box(images.normal_roi, 'Normal ROI') }}
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table compact">
+                    <thead>
+                        <tr>
+                            <th>검사항목</th>
+                            <th>판정</th>
+                            <th>기준 높이</th>
+                            <th>검사 높이</th>
+                            <th>차이</th>
+                            <th>근거</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detail in item.details %}
+                        <tr>
+                            <td>{{ detail.item_name }}</td>
+                            <td>{{ detail.decision }}</td>
+                            <td>{{ mm(detail.baseline_height_mm) }}</td>
+                            <td>{{ mm(detail.inspection_height_mm) }}</td>
+                            <td>{{ mm(detail.difference_mm) }}</td>
+                            <td>{{ detail.reason or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-cell">상세 판정 데이터가 없습니다.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="image-grid graph-images">
+                {{ image_box(images.histogram, 'Height Histogram') }}
+                {{ image_box(images.x_profile, 'X Height Profile') }}
+                {{ image_box(images.y_profile, 'Y Height Profile') }}
+            </div>
+        </div>
+    </details>
+    {% else %}
+    <p class="empty-text">부품 상세 데이터가 없습니다.</p>
+    {% endfor %}
+</section>
+{% else %}
+<p class="empty-text">해당 검사 결과가 없습니다.</p>
+{% endif %}
+{% endblock %}
