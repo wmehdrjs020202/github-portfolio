@@ -9,6 +9,12 @@ C++, MFC, OpenCV, Basler Pylon, Arduino, MySQL
 
 An automated visual inspection and sorting system for scratches, missing components, and damaged regions on OpenCM485 boards.
 
+## Inspection Flow
+
+Basler camera → reference-image registration → ROI localization → defect inspection → MFC results → sorting and storage
+
+The board must be aligned with the reference image before comparing component regions. The conveyor and fixtures position the board for acquisition, while the software maps the reference ROIs into the inspection image.
+
 ## My Role
 
 - SURF-based registration, automatic ROI localization, and defect inspection
@@ -21,9 +27,19 @@ SURF → K-NN Matching → Ratio Test → RANSAC Homography → Image Registrati
 
 The reference and inspection images are aligned to automatically locate the regions to inspect.
 
+1. Convert the board image to grayscale and reduce small image noise.
+2. Extract SURF keypoints and descriptors from the reference and inspection images.
+3. Compare nearest descriptor matches and reject ambiguous pairs with the ratio test.
+4. Estimate a homography with RANSAC to limit the influence of incorrect matches.
+5. Transform the reference regions into the current image and inspect each ROI.
+
+This registration step handles board displacement and rotation before image differencing.
+
 ## Defect Inspection
 
 Registered reference and inspection images are compared using image differencing and thresholding. Morphological operations and contour analysis identify candidate regions, which are evaluated using ROI-specific decision criteria.
+
+Small contours are rejected by area. The remaining changed regions are compared with the ROI-specific thresholds. My SURF module focused on registration and scratch inspection; the full team system also included separate component-presence and damaged-component modules.
 
 ## System Integration
 
@@ -39,10 +55,18 @@ Basler image acquisition is connected to an Arduino-controlled conveyor and sort
 | ROI 2 | 50% | 90% |
 | ROI 3 | 80% | 100% |
 
-Each value is based on 10 repeated ROI localization trials.
+Each value is based on 10 repeated ROI localization trials per condition. The comparison concerns the camera/fixture adjustment and ROI localization, not defect detection accuracy.
+
+![Inspection result interface](assets/inspection-interface.png)
+
+The result view lists inspection time, feature counts, candidate defects, decisions, and saved image paths.
 
 ## Demo
 
 [Watch the demo](https://youtu.be/JhmQTCMSNa4)
 
-[Experiment notes](docs/experimental-notes.md)
+[Fixture experiment](docs/experimental-notes.md)
+
+## Presentation
+
+[Presentation PDF](docs/presentation.pdf) — my SURF inspection section is on slides 14–16.

@@ -24,6 +24,12 @@ Simple RNN, LSTM, GRU, and Linear Regression were compared with a previous-close
 
 Price forecasts were evaluated with MAE and MAPE. Neural-network training loss was normalized log-return MSE.
 
+## Forecasting Pipeline
+
+Market CSVs are aligned by observation date. Feature construction precedes sequence generation, and normalization parameters are fitted on the training period. A sequence model predicts the next normalized log return; the prediction is converted back into a price for comparison with the observed next close.
+
+The previous-close baseline is evaluated on the same target dates as each model. This matters because a small price error alone does not show that a learned model improves over persistence.
+
 ## Walk-Forward Validation
 
 After reviewing test results, I added four historical validation windows using only pre-test data, with 42 candidate observations per window. Comparisons included multiple seeds, seed averaging, prediction shrinkage, model combinations, and model + Naive combinations.
@@ -41,5 +47,11 @@ Selected models did not consistently outperform the previous-close baseline on t
 | BTC | GRU + Previous Close | 997.260 | 999.449 |
 
 More features, longer lookbacks, and longer training histories did not consistently reduce MAE. A model selected on one validation period did not necessarily remain better in the next period.
+
+## Report and Implementation
+
+[Full report PDF](docs/report.pdf)
+
+The report includes the feature/history comparisons, selected settings, test results, and subsequent walk-forward experiments. Test-period results and pre-test walk-forward results are kept separate in the result tables.
 
 [Source and run instructions](docs/implementation.md) · [Figures](docs/figures.md) · [Result tables](docs/results.md)

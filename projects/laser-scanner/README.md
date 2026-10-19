@@ -9,6 +9,8 @@ C++, Python, OpenCV, MFC, OpenGL
 
 A camera, laser, and moving stage capture surface profiles for 3D reconstruction and height measurement.
 
+The system follows the projected laser stripe across the surface. Each scan position contributes a profile, and the profiles are combined into a point cloud.
+
 ## My Role
 
 - Laser centerline detection and sub-pixel processing
@@ -20,9 +22,19 @@ A camera, laser, and moving stage capture surface profiles for 3D reconstruction
 
 Gaussian filtering → Laplacian-based edge detection → Linear sub-pixel interpolation → Centerline calculation → 7-pixel moving-average smoothing
 
+The stripe is converted to grayscale and smoothed before applying the Laplacian. Sign changes along each image column identify candidate edges. Linear interpolation estimates the zero crossing between pixels, and the midpoint of an accepted edge pair gives the stripe center. Stripe-width checks reject unlikely pairs before smoothing the centerline.
+
 ## 3D Reconstruction
 
 3D coordinates are calculated from the intersection of each camera ray with the laser plane. Reference-plane inclination is compensated before measuring object height.
+
+For an image point `(u, v)`, the camera intrinsics define a ray through the pixel. Intersecting this ray with the laser plane gives a 3D point. The laser-plane orientation changes with the scan mechanism, so the plane used for reconstruction depends on scan position.
+
+The measured reference board is not perfectly aligned with the apparatus. Subtracting its plane removes the background inclination before object heights are compared. OpenGL displays the reconstructed points and surface shape.
+
+## Experimental Setup
+
+The apparatus combines a camera, line laser, and motorized scanning mechanism. MFC handles image processing and visualization, while a Python motor-control component communicates with the hardware. Camera calibration and the initial laser/reference-plane relationship are set before scanning.
 
 ## Results
 
@@ -31,4 +43,17 @@ Gaussian filtering → Laplacian-based edge detection → Linear sub-pixel inter
 | Object 1 | 42.88 mm | 42.93 mm | 0.05 mm |
 | Object 2 | 61.00 mm | 61.14 mm | 0.14 mm |
 
-[Experiment notes](docs/experimental-notes.md)
+The two rows are individual object measurements. They do not estimate repeatability across repeated scans.
+
+![Laser scan and reconstruction](assets/scan-result.png)
+
+[Measurement notes](docs/experimental-notes.md)
+
+## Demo
+
+- [Scanning setup (MP4, 38 s)](assets/videos/laser-scan-setup.mp4)
+- [Scan and 3D reconstruction (MP4, 3 min 9 s)](assets/videos/scan-reconstruction.mp4)
+
+## Presentation
+
+[Presentation PDF](docs/presentation.pdf)
