@@ -121,6 +121,6 @@ Normal-board and defective-board examples from the final presentation.
 
 [Full team presentation](docs/presentation.pdf) — my Stereo Vision section is on slides 14–22. The Structured Light and PMP sections describe other team members' work.
 
-[Weekly presentations](docs/weekly-presentations.pdf) — 12 slides, in Korean.
+[Weekly presentations](docs/weekly-presentations.pdf) — 11 slides, in Korean.
 
 During Capstone Design II, I gave weekly presentations on papers I studied and methods I implemented and tested. The slides cover camera calibration, stereo matching, depth measurement, and camera/fixture experiments.

@@ -71,6 +71,6 @@ The result view lists inspection time, feature counts, candidate defects, decisi
 
 [Presentation PDF](docs/presentation.pdf) — my SURF inspection section is on slides 14–16.
 
-[Weekly presentations](docs/weekly-presentations.pdf) — 10 slides, in Korean.
+[Weekly presentations](docs/weekly-presentations.pdf) — 9 slides, in Korean.
 
 During Capstone Design I, I gave weekly presentations on papers I studied and methods I implemented and tested. The slides cover SURF registration, ROI inspection, camera/lighting adjustments, and hardware integration.
