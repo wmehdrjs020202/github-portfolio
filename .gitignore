@@ -104,6 +104,8 @@ Thumbs.db
 # Public presentation and report PDFs
 !/projects/*/docs/presentation.pdf
 !/projects/*/docs/report.pdf
+!/projects/stereo-inspection/docs/weekly-presentations.pdf
+!/projects/opencm-inspection/docs/weekly-presentations.pdf
 
 # Calibration from the local camera rig
 /projects/stereo-inspection/src/basler_stereo_calibration.yml

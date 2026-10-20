@@ -23,7 +23,7 @@ C++, Python, OpenCV, MFC, Basler Pylon, OpenGL, Flask, MySQL
 Stereo camera calibration, disparity estimation, 3D reconstruction, and ROI-based inspection of Relay Shield components.
 
 **Calibration:** Stereo RMS 1.1934 → 0.5237 · Vertical alignment error 0.9831 → 0.1172.\
-[Demo](https://youtu.be/ZK0_FKGwFLk)
+[Demo](https://youtu.be/ZK0_FKGwFLk) · [Weekly presentations](projects/stereo-inspection/docs/weekly-presentations.pdf)
 
 ### [Automated Visual Inspection and Sorting System for OpenCM485 Boards](projects/opencm-inspection/README.md)
 
@@ -33,7 +33,7 @@ C++, MFC, OpenCV, Basler Pylon, Arduino, MySQL
 SURF-based image registration and ROI inspection integrated with camera and sorting hardware.
 
 **ROI localization:** 50% → 90% · 50% → 90% · 80% → 100% (10 trials per ROI).\
-[Demo](https://youtu.be/JhmQTCMSNa4)
+[Demo](https://youtu.be/JhmQTCMSNa4) · [Weekly presentations](projects/opencm-inspection/docs/weekly-presentations.pdf)
 
 ### [Laser Triangulation-Based 3D Scanner](projects/laser-scanner/README.md)
 
