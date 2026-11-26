@@ -33,9 +33,9 @@ The application converts camera frames into model input, runs the network using 
 
 ## Results
 
-| Training Images | Classes | Iterations | Average Training Loss |
-| ---: | ---: | ---: | ---: |
-| 73 | 9 | 18,000 | 0.625 |
+| Labeled images | Training frames | Test frames | Classes | Training iterations | Average training loss |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 73 | 58 | 15 | 9 | 18,000 | 0.625 |
 
 The reported loss is a training value. A later [offline evaluation](evaluation/evaluate.py) of the saved weights on the 15 same-session test frames gave 130 true positives, 13 false positives and 5 missed objects at score 0.25 and IoU 0.50. Class-averaged 101-point AP at IoU 0.50 was 0.9590. This evaluates the offline decoder on the original split. Performance on new boards or lighting conditions remains unmeasured.
 

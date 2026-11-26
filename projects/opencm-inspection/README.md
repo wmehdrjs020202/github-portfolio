@@ -18,7 +18,9 @@ The board must be aligned with the reference image before comparing component re
 ## My Role
 
 - SURF-based registration, automatic ROI localization, and defect inspection
-- Camera setup and hardware integration
+- Frame design and component layout, 3D modeling and printing of fixtures for the camera, lighting and sorting mechanism
+- MFC-to-Arduino serial communication for ultrasonic distance readings, conveyor stopping and sorting-bin motor control
+- Camera and LED positioning, including tests at 90°, 75° and 60° to examine how shadows affected inspection
 - MySQL inspection result storage
 
 ## Image Registration and ROI Detection
@@ -39,7 +41,7 @@ This registration step handles board displacement and rotation before image diff
 
 Registered reference and inspection images are compared using image differencing and thresholding. Morphological operations and contour analysis identify candidate regions, which are evaluated using ROI-specific decision criteria.
 
-Small contours are rejected by area. The remaining changed regions are compared with the ROI-specific thresholds. My SURF module focused on registration and scratch inspection; the full team system also included separate component-presence and damaged-component modules.
+Small contours are rejected by area. The remaining changed regions are compared with the ROI-specific thresholds. I implemented SURF-based registration and scratch inspection, and worked on the template-matching, SVM and KNN modules for component inspection.
 
 ## System Integration
 

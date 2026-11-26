@@ -14,10 +14,11 @@ A stereo vision system for inspecting missing, damaged, lifted, and tilted compo
 - ChArUco-based mono/stereo calibration, error analysis, and sample filtering
 - Custom stereo matching, OpenCV StereoSGBM integration, and disparity refinement
 - 3D reconstruction, PCB plane compensation, and ROI-based inspection
-- Camera, lighting, and fixture adjustment
-- MFC inspection result integration with Flask and MySQL
+- Mechanical design and fabrication of the internal frame, camera and adjustable LED mounts, and sorting fixtures, including 3D modeling and printing
+- Integration of the stopper, sorting motor and linear actuator into the inspection mechanism; MFC-to-Arduino serial commands for motor motion and LED brightness ([controller](src/ArduinoSerialController.cpp))
+- Sending inspection measurements and images from MFC to a [Flask backend](src/inspection_web/app.py), storing results in MySQL, and building [web pages](src/inspection_web/templates/) to browse, compare and edit inspection runs
 
-Structured Light and Phase Measuring Profilometry (PMP) were handled by other team members.
+My 3D inspection work also included structured light and phase measuring profilometry (PMP). The implementation and calibration results below cover the stereo vision pipeline.
 
 ## System Architecture
 
@@ -119,7 +120,7 @@ Normal-board and defective-board examples from the final presentation.
 
 ## Presentation
 
-[Full team presentation](docs/presentation.pdf) — my Stereo Vision section is on slides 14–22. The Structured Light and PMP sections describe other team members' work.
+[Full team presentation](docs/presentation.pdf) — stereo vision on slides 14–22, structured light on slides 23–29, and phase measuring profilometry on slides 30–36.
 
 [Weekly presentations](docs/weekly-presentations.pdf) — 11 slides, in Korean.
 
