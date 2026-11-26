@@ -1,0 +1,5 @@
+classes = 9
+train = kdg/data/train.txt
+valid = kdg/data/test.txt
+names = kdg/data/obj.names
+backup = kdg/backup/

@@ -5,6 +5,10 @@ May 2026 – Jun. 2026
 
 C++, Python, OpenCV, MFC, OpenGL
 
+[Visual Studio solution](src/Laser.sln) · [Laser reconstruction](src/LaserDlg.cpp) · [Motor control scripts](src/motor_server.py)
+
+For the original Windows build, place the legacy OpenGL auxiliary and GLUT development files under `src/gl/` (including `glaux.h`, `glut.h`, `glu32.lib`, `glut32.lib` and `glut64.lib`). Supply the matching GLUT runtime for the target architecture when running the application.
+
 ## Overview
 
 A camera, laser, and moving stage capture surface profiles for 3D reconstruction and height measurement.

@@ -5,6 +5,12 @@ Apr. 2026 – May 2026
 
 C++, OpenCV DNN, Darknet, MFC, CUDA-enabled GPU training
 
+[MFC inference](src/YoloDlg.cpp) · [Training configuration](src/kdg/yolo-obj.cfg) · [Train/test split](src/kdg/data/) · [Evaluation code](evaluation/evaluate.py)
+
+The Visual Studio solution expects the Darknet source and headers under `src/darknet-master` and the trained weights under `src/kdg/backup`. To train with your own local copy of the original frames and YOLO labels in `src/kdg/data/img`, run `sh train.sh /path/to/initial-or-checkpoint.weights` from `src/kdg`. The bundled split lists contain 58 training and 15 test frames. The historical `detect.sh` is a COCO example for a separate Darknet installation.
+
+For the separate offline evaluation, install numpy, Pillow and opencv-python, then run `python evaluation/evaluate.py --model-dir src/kdg --output evaluation-results` from this project folder. Supply `backup/yolo-obj_final.weights` and the original labeled images. This script evaluates the original same-session split using its own scoring and NMS settings.
+
 ## Overview
 
 YOLO-based detection of electronic components on Arduino Uno boards, integrated into an MFC camera application.
@@ -31,7 +37,7 @@ The application converts camera frames into model input, runs the network using 
 | ---: | ---: | ---: | ---: |
 | 73 | 9 | 18,000 | 0.625 |
 
-The reported loss is a training value. A separate held-out mAP or detection-accuracy result is not reported here.
+The reported loss is a training value. A later [offline evaluation](evaluation/evaluate.py) of the saved weights on the 15 same-session test frames gave 130 true positives, 13 false positives and 5 missed objects at score 0.25 and IoU 0.50. Class-averaged 101-point AP at IoU 0.50 was 0.9590. This evaluates the offline decoder on the original split. Performance on new boards or lighting conditions remains unmeasured.
 
 ![Component detection example](assets/detection-example.png)
 

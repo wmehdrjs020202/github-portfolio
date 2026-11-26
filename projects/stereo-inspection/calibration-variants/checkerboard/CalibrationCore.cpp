@@ -1,0 +1,826 @@
+// CalibrationCore.cpp: 요청한 순서대로 데이터셋 구성, 패턴 검출, 품질 정제, 단안/스테레오 보정, 정렬 평가를 수행합니다.
+//
+
+#include "pch.h"
+#include "CalibrationCore.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace
+{
+	constexpr int kMaxPairIndex = 9999;
+	constexpr int kStopAfterMissingPairs = 50;
+	constexpr double kMonoBaseErrorLimit = 1.5;
+	constexpr double kStereoBaseErrorLimit = 1.5;
+
+	void AppendReport(CString& reportText, const CString& line)
+	{
+		if (!reportText.IsEmpty())
+		{
+			reportText += _T("\r\n");
+		}
+		reportText += line;
+	}
+
+	double ReadPerViewError(const Mat& perViewErrors, int row)
+	{
+		if (perViewErrors.empty() || row < 0 || row >= perViewErrors.rows)
+		{
+			return 0.0;
+		}
+
+		if (perViewErrors.cols >= 2)
+		{
+			return max(perViewErrors.at<double>(row, 0), perViewErrors.at<double>(row, 1));
+		}
+		return perViewErrors.at<double>(row, 0);
+	}
+
+	CString JoinFlag(const CString& left, const CString& right)
+	{
+		if (left.IsEmpty())
+		{
+			return right;
+		}
+		if (right.IsEmpty())
+		{
+			return left;
+		}
+
+		CString joined = left;
+		joined += _T(", ");
+		joined += right;
+		return joined;
+	}
+}
+
+PatternDetectionResult PatternDetector::Detect(const Mat& image, const CalibrationBoardSpec& boardSpec) const
+{
+	if (boardSpec.patternType == CalibrationPatternType::ChessboardSB)
+	{
+		return DetectChessboard(image, boardSpec);
+	}
+
+	PatternDetectionResult result;
+	result.qualityFlags = _T("현재 구현은 ChessboardSB 모드만 지원합니다.");
+	return result;
+}
+
+PatternDetectionResult PatternDetector::DetectChessboard(const Mat& image, const CalibrationBoardSpec& boardSpec) const
+{
+	PatternDetectionResult result;
+	result.patternType = CalibrationPatternType::ChessboardSB;
+	if (image.empty() || boardSpec.cornersX < 2 || boardSpec.cornersY < 2)
+	{
+		result.qualityFlags = _T("이미지 또는 보드 설정이 올바르지 않음");
+		return result;
+	}
+
+	Mat grayImage;
+	if (image.channels() == 1)
+	{
+		grayImage = image;
+	}
+	else
+	{
+		cvtColor(image, grayImage, COLOR_BGR2GRAY);
+	}
+
+	Mat normalizedImage;
+	equalizeHist(grayImage, normalizedImage);
+
+	const Size candidatePatterns[] = {
+		Size(boardSpec.cornersX, boardSpec.cornersY),
+		Size(boardSpec.cornersY, boardSpec.cornersX)
+	};
+
+	for (const Size& patternSize : candidatePatterns)
+	{
+		vector<Point2f> corners;
+		             
+		bool found = findChessboardCornersSB(// 체커보드 코너검출
+			normalizedImage,
+			patternSize,
+			corners,
+			CALIB_CB_NORMALIZE_IMAGE);
+
+		// SB가 실패하면 기존 검출기로 한 번 더 시도해 캡처 단계에서 불필요한 실패를 줄입니다.
+		if (!found)
+		{
+			corners.clear();
+			found = findChessboardCorners(//재검출
+				normalizedImage,
+				patternSize,
+				corners,
+				CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_NORMALIZE_IMAGE);
+			if (found)
+			{
+				cornerSubPix(
+					normalizedImage,
+					corners,
+					Size(11, 11),
+					Size(-1, -1),
+					TermCriteria(TermCriteria::EPS | TermCriteria::COUNT, 30, 0.01));
+			}
+		}
+
+		if (!found)
+		{
+			continue;
+		}
+
+		const Rect boardRect = boundingRect(corners);
+		const double imageArea = static_cast<double>(image.cols) * static_cast<double>(image.rows);
+		const int minMarginPx = min(
+			min(boardRect.x, image.cols - boardRect.x - boardRect.width),
+			min(boardRect.y, image.rows - boardRect.y - boardRect.height));
+		const double minSide = static_cast<double>(max(1, min(image.cols, image.rows)));
+
+		result.found = true;
+		result.detectedPatternSize = patternSize;
+		result.orderedImagePoints = corners;
+		result.detectedCount = static_cast<int>(corners.size());
+		result.boardCoverageRatio = imageArea <= 0.0 ? 0.0 : static_cast<double>(boardRect.area()) / imageArea;
+		result.minMarginRatio = static_cast<double>(max(0, minMarginPx)) / minSide;
+		result.sharpness = MeasureSharpness(grayImage, boardRect);
+
+		if (result.boardCoverageRatio < 0.03)
+		{
+			result.qualityFlags = JoinFlag(result.qualityFlags, _T("보드가 너무 작음"));
+		}
+		else if (result.boardCoverageRatio > 0.65)
+		{
+			result.qualityFlags = JoinFlag(result.qualityFlags, _T("보드가 너무 큼"));
+		}
+
+		if (result.minMarginRatio < 0.02)
+		{
+			result.qualityFlags = JoinFlag(result.qualityFlags, _T("가장자리 여백 부족"));
+		}
+
+		if (result.sharpness < 35.0)
+		{
+			result.qualityFlags = JoinFlag(result.qualityFlags, _T("초점/흔들림 확인"));
+		}
+
+		return result;
+	}
+
+	result.qualityFlags = _T("코너 검출 실패");
+	return result;
+}
+
+double PatternDetector::MeasureSharpness(const Mat& grayImage, const Rect& boardRect) const
+{
+	const Rect safeRect = boardRect & Rect(0, 0, grayImage.cols, grayImage.rows);
+	if (safeRect.width < 3 || safeRect.height < 3)
+	{
+		return 0.0;
+	}
+
+	Mat laplacianImage;
+	Laplacian(grayImage(safeRect), laplacianImage, CV_64F);
+	Scalar meanValue;
+	Scalar stddevValue;
+	meanStdDev(laplacianImage, meanValue, stddevValue);
+	return stddevValue[0] * stddevValue[0];
+}
+
+CString StereoDatasetManager::BuildPairPath(const CString& folder, bool isLeft, int sampleIndex) const
+{
+	CString path;
+	path.Format(
+		_T("%s\\%s_%04d.png"),
+		folder.GetString(),
+		isLeft ? _T("left") : _T("right"),
+		sampleIndex);
+	return path;
+}
+
+bool StereoDatasetManager::LoadImageFile(const CString& path, Mat& image) const
+{
+	CFile file;
+	CFileException exception;
+	if (!file.Open(path, CFile::modeRead | CFile::typeBinary, &exception))
+	{
+		return false;
+	}
+
+	const ULONGLONG fileSize = file.GetLength();
+	if (fileSize == 0 || fileSize > numeric_limits<UINT>::max())
+	{
+		file.Close();
+		return false;
+	}
+
+	vector<uchar> imageBuffer(static_cast<size_t>(fileSize));
+	file.Read(imageBuffer.data(), static_cast<UINT>(imageBuffer.size()));
+	file.Close();
+
+	image = imdecode(imageBuffer, IMREAD_COLOR);
+	return !image.empty();
+}
+
+bool StereoDatasetManager::LoadAndDetect(
+	const CString& folder,
+	const CalibrationBoardSpec& boardSpec,
+	vector<StereoView>& views,
+	Size& imageSize,
+	CString& reportText) const
+{
+	views.clear();
+	imageSize = Size();
+
+	const DWORD attributes = ::GetFileAttributes(folder);
+	if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+	{
+		AppendReport(reportText, _T("이미지 폴더가 존재하지 않습니다."));
+		return false;
+	}
+
+	PatternDetector detector;
+	int missingPairCount = 0;
+	for (int sampleIndex = 1; sampleIndex <= kMaxPairIndex; ++sampleIndex)
+	{
+		const CString leftPath = BuildPairPath(folder, true, sampleIndex);
+		const CString rightPath = BuildPairPath(folder, false, sampleIndex);
+		const bool hasLeft = ::GetFileAttributes(leftPath) != INVALID_FILE_ATTRIBUTES;
+		const bool hasRight = ::GetFileAttributes(rightPath) != INVALID_FILE_ATTRIBUTES;
+		if (!hasLeft && !hasRight)
+		{
+			++missingPairCount;
+			if (!views.empty() && missingPairCount >= kStopAfterMissingPairs)
+			{
+				break;
+			}
+			continue;
+		}
+		missingPairCount = 0;
+
+		StereoView view;
+		view.sampleIndex = sampleIndex;
+		view.leftPath = leftPath;
+		view.rightPath = rightPath;
+
+		if (!hasLeft || !hasRight)
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("좌/우 이미지쌍이 완전하지 않음");
+			views.push_back(view);
+			continue;
+		}
+
+		Mat leftImage;
+		Mat rightImage;
+		if (!LoadImageFile(leftPath, leftImage) || !LoadImageFile(rightPath, rightImage))
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("이미지 파일 로드 실패");
+			views.push_back(view);
+			continue;
+		}
+
+		if (leftImage.size() != rightImage.size())
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("좌/우 해상도 불일치");
+			views.push_back(view);
+			continue;
+		}
+
+		if (imageSize.width == 0 || imageSize.height == 0)
+		{
+			imageSize = leftImage.size();
+		}
+		if (leftImage.size() != imageSize)
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("데이터셋 내 해상도 불일치");
+			views.push_back(view);
+			continue;
+		}
+
+		const PatternDetectionResult leftDetection = detector.Detect(leftImage, boardSpec);
+		const PatternDetectionResult rightDetection = detector.Detect(rightImage, boardSpec);
+		view.imageSize = imageSize;
+		view.metadataText = BuildMetadataText(leftImage, boardSpec);
+
+		if (!leftDetection.found || !rightDetection.found)
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("좌/우 중 하나 이상 패턴 검출 실패");
+			views.push_back(view);
+			continue;
+		}
+
+		if (leftDetection.detectedPatternSize != rightDetection.detectedPatternSize ||
+			leftDetection.orderedImagePoints.size() != rightDetection.orderedImagePoints.size())
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = _T("좌/우 검출 패턴 크기 또는 점 개수 불일치");
+			views.push_back(view);
+			continue;
+		}
+
+		view.state = CalibrationViewState::Detected;
+		view.stateText = _T("DETECTED");
+		view.qualityFlags = JoinFlag(leftDetection.qualityFlags, rightDetection.qualityFlags);
+		if (view.qualityFlags.IsEmpty())
+		{
+			view.qualityFlags = _T("검출 성공");
+		}
+		view.objectPoints = BuildObjectPoints(leftDetection.detectedPatternSize, boardSpec.squareSizeMm);
+		view.leftImagePoints = leftDetection.orderedImagePoints;
+		view.rightImagePoints = rightDetection.orderedImagePoints;
+		views.push_back(view);
+	}
+
+	CString line;
+	line.Format(_T("Dataset Manager: 총 %d개 view를 확인했습니다."), static_cast<int>(views.size()));
+	AppendReport(reportText, line);
+	return !views.empty() && imageSize.width > 0 && imageSize.height > 0;
+}
+// 체커보드 내부 코너의 월드 좌표 생성
+vector<Point3f> StereoDatasetManager::BuildObjectPoints(const Size& patternSize, double squareSizeMm) const
+{
+	vector<Point3f> objectPoints;
+	objectPoints.reserve(patternSize.width * patternSize.height);
+	for (int y = 0; y < patternSize.height; ++y)
+	{
+		for (int x = 0; x < patternSize.width; ++x)
+		{
+			objectPoints.emplace_back(
+				static_cast<float>(x * squareSizeMm),
+				static_cast<float>(y * squareSizeMm),
+				0.0f);
+		}
+	}
+	return objectPoints;
+}
+
+CString StereoDatasetManager::BuildMetadataText(const Mat& image, const CalibrationBoardSpec& boardSpec) const
+{
+	CString text;
+	text.Format(
+		_T("size=%dx%d, pattern=ChessboardSB, inner=%dx%d, square=%.3fmm"),
+		image.cols,
+		image.rows,
+		boardSpec.cornersX,
+		boardSpec.cornersY,
+		boardSpec.squareSizeMm);
+	return text;
+}
+
+void ViewQualityInspector::InspectBeforeCalibration(vector<StereoView>& views, CString& reportText) const
+{
+	int detectedCount = 0;
+	int excludedCount = 0;
+	for (StereoView& view : views)
+	{
+		if (view.state != CalibrationViewState::Detected)
+		{
+			++excludedCount;
+			continue;
+		}
+
+		const bool pointCountOk =
+			!view.objectPoints.empty() &&
+			view.objectPoints.size() == view.leftImagePoints.size() &&
+			view.leftImagePoints.size() == view.rightImagePoints.size();
+		if (!pointCountOk)
+		{
+			view.state = CalibrationViewState::Excluded;
+			view.stateText = _T("EXCLUDED");
+			view.qualityFlags = JoinFlag(view.qualityFlags, _T("점 개수 대응 실패"));
+			++excludedCount;
+			continue;
+		}
+
+		++detectedCount;
+	}
+
+	CString line;
+	line.Format(_T("View Quality Inspector: 검출 성공 %d개, 제외 %d개"), detectedCount, excludedCount);
+	AppendReport(reportText, line);
+}
+
+vector<int> ViewQualityInspector::SelectDetectedViews(const vector<StereoView>& views) const
+{
+	vector<int> indices;
+	for (int i = 0; i < static_cast<int>(views.size()); ++i)
+	{
+		if (views[i].state == CalibrationViewState::Detected)
+		{
+			indices.push_back(i);
+		}
+	}
+	return indices;
+}
+
+double ViewQualityInspector::BuildAdaptiveLimit(const vector<double>& values, double baseLimit) const
+{
+	if (values.empty())
+	{
+		return baseLimit;
+	}
+
+	vector<double> sortedValues = values;
+	sort(sortedValues.begin(), sortedValues.end());
+	const double median = sortedValues[sortedValues.size() / 2];
+	return max(baseLimit, median * 2.0);
+}
+
+bool ViewQualityInspector::CanRemoveMore(int currentCandidateCount, int removedCount, const CalibrationBoardSpec& boardSpec) const
+{
+	return currentCandidateCount - removedCount > boardSpec.minUsableViews;
+}
+
+vector<int> ViewQualityInspector::PruneByMonoError(vector<StereoView>& views, const vector<int>& candidateIndices, const CalibrationBoardSpec& boardSpec, CString& reportText) const
+{
+	vector<double> worstErrors;
+	for (const int index : candidateIndices)
+	{
+		worstErrors.push_back(max(views[index].leftMonoError, views[index].rightMonoError));
+	}
+	const double limit = BuildAdaptiveLimit(worstErrors, kMonoBaseErrorLimit);
+
+	vector<int> keptIndices;
+	int removedCount = 0;
+	for (const int index : candidateIndices)
+	{
+		const double worstError = max(views[index].leftMonoError, views[index].rightMonoError);
+		if (worstError > limit && CanRemoveMore(static_cast<int>(candidateIndices.size()), removedCount, boardSpec))
+		{
+			views[index].state = CalibrationViewState::Excluded;
+			views[index].stateText = _T("EXCLUDED");
+			views[index].qualityFlags = JoinFlag(views[index].qualityFlags, _T("단안 per-view 오차 초과"));
+			++removedCount;
+		}
+		else
+		{
+			keptIndices.push_back(index);
+		}
+	}
+
+	CString line;
+	line.Format(_T("Stereo Pre-Pruner: 단안 기준 %.3fpx 초과 %d개 제외, %d개 유지"), limit, removedCount, static_cast<int>(keptIndices.size()));
+	AppendReport(reportText, line);
+	return keptIndices;
+}
+
+vector<int> ViewQualityInspector::PruneByStereoError(vector<StereoView>& views, const vector<int>& candidateIndices, const CalibrationBoardSpec& boardSpec, CString& reportText) const
+{
+	vector<double> errors;
+	for (const int index : candidateIndices)
+	{
+		errors.push_back(views[index].stereoError);
+	}
+	const double limit = BuildAdaptiveLimit(errors, kStereoBaseErrorLimit);
+
+	vector<int> keptIndices;
+	int removedCount = 0;
+	for (const int index : candidateIndices)
+	{
+		if (views[index].stereoError > limit && CanRemoveMore(static_cast<int>(candidateIndices.size()), removedCount, boardSpec))
+		{
+			views[index].state = CalibrationViewState::Excluded;
+			views[index].stateText = _T("EXCLUDED");
+			views[index].qualityFlags = JoinFlag(views[index].qualityFlags, _T("스테레오 per-view 오차 초과"));
+			++removedCount;
+		}
+		else
+		{
+			keptIndices.push_back(index);
+		}
+	}
+
+	CString line;
+	line.Format(_T("Stereo Refinement: 스테레오 기준 %.3fpx 초과 %d개 제외, %d개 유지"), limit, removedCount, static_cast<int>(keptIndices.size()));
+	AppendReport(reportText, line);
+	return keptIndices;
+}
+
+MonoCalibrationResult MonoCalibrator::Calibrate(
+	const vector<StereoView>& views,
+	const vector<int>& viewIndices,
+	bool useLeftCamera,
+	const Size& imageSize) const
+{
+	MonoCalibrationResult result;
+	vector<vector<Point3f>> objectPoints;
+	vector<vector<Point2f>> imagePoints;
+	for (const int index : viewIndices)
+	{
+		objectPoints.push_back(views[index].objectPoints);
+		imagePoints.push_back(useLeftCamera ? views[index].leftImagePoints : views[index].rightImagePoints);
+	}
+
+	if (objectPoints.empty())
+	{
+		return result;
+	}
+
+	result.cameraMatrix = initCameraMatrix2D(objectPoints, imagePoints, imageSize, 0.0);
+	result.distCoeffs = Mat::zeros(5, 1, CV_64F);
+	const int flags = CALIB_USE_INTRINSIC_GUESS | CALIB_ZERO_TANGENT_DIST | CALIB_FIX_K3;
+	result.rms = calibrateCamera(// -> A, R, t, E, F
+		objectPoints,
+		imagePoints,
+		imageSize,
+		result.cameraMatrix,
+		result.distCoeffs,
+		result.rvecs,
+		result.tvecs,
+		result.stdDeviationsIntrinsics,
+		result.stdDeviationsExtrinsics,
+		result.perViewErrors,
+		flags,
+		TermCriteria(TermCriteria::COUNT | TermCriteria::EPS, 100, 1e-6));
+	result.isValid = true;
+	return result;
+}
+
+StereoCalibrationResult StereoCalibrator::Calibrate(
+	const vector<StereoView>& views,
+	const vector<int>& viewIndices,
+	const Size& imageSize,
+	const MonoCalibrationResult& leftMono,
+	const MonoCalibrationResult& rightMono) const
+{
+	StereoCalibrationResult result;
+	if (!leftMono.isValid || !rightMono.isValid || viewIndices.empty())
+	{
+		return result;
+	}
+
+	vector<vector<Point3f>> objectPoints;
+	vector<vector<Point2f>> leftImagePoints;
+	vector<vector<Point2f>> rightImagePoints;
+	for (const int index : viewIndices)
+	{
+		objectPoints.push_back(views[index].objectPoints);
+		leftImagePoints.push_back(views[index].leftImagePoints);
+		rightImagePoints.push_back(views[index].rightImagePoints);
+	}
+
+	Mat leftCameraMatrix = leftMono.cameraMatrix.clone();
+	Mat leftDistCoeffs = leftMono.distCoeffs.clone();
+	Mat rightCameraMatrix = rightMono.cameraMatrix.clone();
+	Mat rightDistCoeffs = rightMono.distCoeffs.clone();
+	result.rms = stereoCalibrate(
+		objectPoints,
+		leftImagePoints,
+		rightImagePoints,
+		leftCameraMatrix,
+		leftDistCoeffs,
+		rightCameraMatrix,
+		rightDistCoeffs,
+		imageSize,
+		result.rotation,
+		result.translation,
+		result.essential,
+		result.fundamental,
+		result.rvecs,
+		result.tvecs,
+		result.perViewErrors,
+		CALIB_FIX_INTRINSIC,
+		TermCriteria(TermCriteria::COUNT | TermCriteria::EPS, 100, 1e-6));
+	result.isValid = true;
+	return result;
+}
+
+RectificationResult RectificationManager::BuildAndEvaluate(
+	vector<StereoView>& views,
+	const vector<int>& usedViewIndices,
+	const Size& imageSize,
+	const MonoCalibrationResult& leftMono,
+	const MonoCalibrationResult& rightMono,
+	const StereoCalibrationResult& stereo) const
+{
+	RectificationResult result;
+	if (!leftMono.isValid || !rightMono.isValid || !stereo.isValid)
+	{
+		return result;
+	}
+
+	Rect validRoiLeft;
+	Rect validRoiRight;
+	// R1, R2, P1, P2, Q
+	stereoRectify(
+		leftMono.cameraMatrix,
+		leftMono.distCoeffs,
+		rightMono.cameraMatrix,
+		rightMono.distCoeffs,
+		imageSize,
+		stereo.rotation,
+		stereo.translation,
+		result.rectificationLeft,
+		result.rectificationRight,
+		result.projectionLeft,
+		result.projectionRight,
+		result.disparityToDepth,
+		CALIB_ZERO_DISPARITY,
+		0.0,
+		imageSize,
+		&validRoiLeft,
+		&validRoiRight);
+
+	double totalYDiff = 0.0;
+	double maxYDiff = 0.0;
+	int totalPointCount = 0;
+	for (const int index : usedViewIndices)
+	{
+		vector<Point2f> rectifiedLeftPoints;
+		vector<Point2f> rectifiedRightPoints;
+		// 
+		undistortPoints(
+			views[index].leftImagePoints,
+			rectifiedLeftPoints,
+			leftMono.cameraMatrix,
+			leftMono.distCoeffs,
+			result.rectificationLeft,
+			result.projectionLeft);
+		undistortPoints(
+			views[index].rightImagePoints,
+			rectifiedRightPoints,
+			rightMono.cameraMatrix,
+			rightMono.distCoeffs,
+			result.rectificationRight,
+			result.projectionRight);
+
+		double viewTotalDiff = 0.0;
+		double viewMaxDiff = 0.0;
+		const size_t pointCount = min(rectifiedLeftPoints.size(), rectifiedRightPoints.size());
+		for (size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex)
+		{ // 각 view의 Diff 값, 가장 큰 y 좌표 차로 오차율 계산
+			const double yDiff = abs(rectifiedLeftPoints[pointIndex].y - rectifiedRightPoints[pointIndex].y);
+			viewTotalDiff += yDiff;
+			viewMaxDiff = max(viewMaxDiff, yDiff);
+			totalYDiff += yDiff;
+			maxYDiff = max(maxYDiff, yDiff);
+			++totalPointCount;
+		}
+
+		views[index].rectifiedMeanYDiff = pointCount == 0 ? 0.0 : viewTotalDiff / static_cast<double>(pointCount);
+		views[index].rectifiedMaxYDiff = viewMaxDiff;
+	}
+
+	result.meanYDiff = totalPointCount == 0 ? 0.0 : totalYDiff / static_cast<double>(totalPointCount);
+	result.maxYDiff = maxYDiff;
+	result.isValid = true;
+	return result;
+}
+
+CString CalibrationReportWriter::BuildReport(const CalibrationSessionResult& result) const
+{
+	CString report;
+	CString line;
+	line.Format(_T("Source Folder: %s"), result.sourceFolder.GetString());
+	AppendReport(report, line);
+	line.Format(_T("Image Size: %d x %d"), result.imageSize.width, result.imageSize.height);
+	AppendReport(report, line);
+	line.Format(
+		_T("Board: ChessboardSB %d x %d, square %.3f mm"),
+		result.boardSpec.cornersX,
+		result.boardSpec.cornersY,
+		result.boardSpec.squareSizeMm);
+	AppendReport(report, line);
+	line.Format(_T("Views: total %d / used %d / excluded %d"),
+		static_cast<int>(result.views.size()),
+		static_cast<int>(result.usedViewIndices.size()),
+		static_cast<int>(result.excludedViewIndices.size()));
+	AppendReport(report, line);
+	line.Format(_T("Mono RMS: Left %.6f / Right %.6f"), result.leftMono.rms, result.rightMono.rms);
+	AppendReport(report, line);
+	line.Format(_T("Stereo RMS: %.6f"), result.stereo.rms);
+	AppendReport(report, line);
+	line.Format(_T("Rectified y-diff: mean %.6f px / max %.6f px"), result.rectification.meanYDiff, result.rectification.maxYDiff);
+	AppendReport(report, line);
+	AppendReport(report, _T("Flags: mono=USE_INTRINSIC_GUESS|ZERO_TANGENT_DIST|FIX_K3, stereo=FIX_INTRINSIC"));
+	return report;
+}
+
+bool CalibrationSession::Run(
+	const CString& folder,
+	const CalibrationBoardSpec& boardSpec,
+	CalibrationSessionResult& result,
+	CString& errorMessage) const
+{
+	result = {};
+	result.sourceFolder = folder;
+	result.boardSpec = boardSpec;
+
+	StereoDatasetManager datasetManager;
+	ViewQualityInspector qualityInspector;
+	MonoCalibrator monoCalibrator;
+	StereoCalibrator stereoCalibrator;
+	RectificationManager rectificationManager;
+	CalibrationReportWriter reportWriter;
+
+	try
+	{
+		if (!datasetManager.LoadAndDetect(folder, boardSpec, result.views, result.imageSize, result.reportText))
+		{
+			errorMessage = _T("이미지쌍 로드 또는 패턴 검출 준비에 실패했습니다.");
+			return false;
+		}
+
+		qualityInspector.InspectBeforeCalibration(result.views, result.reportText);
+		vector<int> validIndices = qualityInspector.SelectDetectedViews(result.views);
+		if (static_cast<int>(validIndices.size()) < boardSpec.minUsableViews)
+		{
+			errorMessage.Format(
+				_T("유효 view가 부족합니다. 최소 %d쌍 필요, 현재 %d쌍"),
+				boardSpec.minUsableViews,
+				static_cast<int>(validIndices.size()));
+			return false;
+		}
+
+		result.leftMono = monoCalibrator.Calibrate(result.views, validIndices, true, result.imageSize);
+		result.rightMono = monoCalibrator.Calibrate(result.views, validIndices, false, result.imageSize);
+		for (int i = 0; i < static_cast<int>(validIndices.size()); ++i)
+		{
+			result.views[validIndices[i]].leftMonoError = ReadPerViewError(result.leftMono.perViewErrors, i);
+			result.views[validIndices[i]].rightMonoError = ReadPerViewError(result.rightMono.perViewErrors, i);
+		}
+
+		validIndices = qualityInspector.PruneByMonoError(result.views, validIndices, boardSpec, result.reportText);
+		result.leftMono = monoCalibrator.Calibrate(result.views, validIndices, true, result.imageSize);
+		result.rightMono = monoCalibrator.Calibrate(result.views, validIndices, false, result.imageSize);
+		for (int i = 0; i < static_cast<int>(validIndices.size()); ++i)
+		{
+			result.views[validIndices[i]].leftMonoError = ReadPerViewError(result.leftMono.perViewErrors, i);
+			result.views[validIndices[i]].rightMonoError = ReadPerViewError(result.rightMono.perViewErrors, i);
+		}
+
+		result.stereo = stereoCalibrator.Calibrate(result.views, validIndices, result.imageSize, result.leftMono, result.rightMono);
+		if (!result.stereo.isValid)
+		{
+			errorMessage = _T("스테레오 캘리브레이션 계산에 실패했습니다.");
+			return false;
+		}
+		for (int i = 0; i < static_cast<int>(validIndices.size()); ++i)
+		{
+			result.views[validIndices[i]].stereoError = ReadPerViewError(result.stereo.perViewErrors, i);
+		}
+
+		vector<int> refinedIndices = qualityInspector.PruneByStereoError(result.views, validIndices, boardSpec, result.reportText);
+		if (refinedIndices.size() != validIndices.size())
+		{
+			validIndices = refinedIndices;
+			result.leftMono = monoCalibrator.Calibrate(result.views, validIndices, true, result.imageSize);
+			result.rightMono = monoCalibrator.Calibrate(result.views, validIndices, false, result.imageSize);
+			for (int i = 0; i < static_cast<int>(validIndices.size()); ++i)
+			{
+				result.views[validIndices[i]].leftMonoError = ReadPerViewError(result.leftMono.perViewErrors, i);
+				result.views[validIndices[i]].rightMonoError = ReadPerViewError(result.rightMono.perViewErrors, i);
+			}
+			result.stereo = stereoCalibrator.Calibrate(result.views, validIndices, result.imageSize, result.leftMono, result.rightMono);
+			for (int i = 0; i < static_cast<int>(validIndices.size()); ++i)
+			{
+				result.views[validIndices[i]].stereoError = ReadPerViewError(result.stereo.perViewErrors, i);
+			}
+		}
+
+		result.usedViewIndices = validIndices;
+		for (const int index : result.usedViewIndices)
+		{
+			result.views[index].state = CalibrationViewState::Used;
+			result.views[index].stateText = _T("USED");
+		}
+
+		for (int index = 0; index < static_cast<int>(result.views.size()); ++index)
+		{
+			if (find(result.usedViewIndices.begin(), result.usedViewIndices.end(), index) == result.usedViewIndices.end())
+			{
+				result.excludedViewIndices.push_back(index);
+			}
+		}
+
+		result.rectification = rectificationManager.BuildAndEvaluate(
+			result.views,
+			result.usedViewIndices,
+			result.imageSize,
+			result.leftMono,
+			result.rightMono,
+			result.stereo);
+
+		result.isValid = true;
+		AppendReport(result.reportText, reportWriter.BuildReport(result));
+		return true;
+	}
+	catch (const Exception& e)
+	{
+		errorMessage = _T("캘리브레이션 계산 중 OpenCV 예외가 발생했습니다: ");
+		errorMessage += CString(e.what());
+		return false;
+	}
+}

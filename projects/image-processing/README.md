@@ -4,6 +4,8 @@ Image Processing Coursework
 
 C++, MFC, OpenCV
 
+[Visual Studio solution](src/tabctrl.sln) · [Image processing tabs and recognition code](src/)
+
 ## Application
 
 A tabbed camera application for image transformations, background differencing, face detection, and card-digit recognition.

@@ -124,3 +124,7 @@ Normal-board and defective-board examples from the final presentation.
 [Weekly presentations](docs/weekly-presentations.pdf) — 11 slides, in Korean.
 
 During Capstone Design II, I gave weekly presentations on papers I studied and methods I implemented and tested. The slides cover camera calibration, stereo matching, depth measurement, and camera/fixture experiments.
+
+## Calibration variants and printable fixtures
+
+[Checkerboard solution](calibration-variants/checkerboard/Basler_Stereo.sln) · [Additional ChArUco solution](calibration-variants/charuco/Basler_Stereo.sln) · [Nine printable fixtures](hardware/)

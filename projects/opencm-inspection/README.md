@@ -74,3 +74,7 @@ The result view lists inspection time, feature counts, candidate defects, decisi
 [Weekly presentations](docs/weekly-presentations.pdf) — 9 slides, in Korean.
 
 During Capstone Design I, I gave weekly presentations on papers I studied and methods I implemented and tested. The slides cover SURF registration, ROI inspection, camera/lighting adjustments, and hardware integration.
+
+## Implementation and hardware
+
+[MFC application](src/CapstoneDlg.cpp) · [SURF registration](src/SurfMatcher.cpp) · [Basler camera](src/BaslerCamera.cpp) · [Three printable fixtures](hardware/)
